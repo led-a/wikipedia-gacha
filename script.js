@@ -1,6 +1,6 @@
 const APIEndPoint = "https://ja.wikipedia.org/w/api.php";
-const lineCacheKey = "wikipediaGachaLines";
-const stationCacheKey = "wikipediaGachaStations_v2";
+const lineCacheKey = "wikipediaGachaLines_v2";
+const stationCacheKey = "wikipediaGachaStations_v3";
 const cacheDuration = 24 * 60 * 60 * 1000;
 
 let lineCategoryNames = [
