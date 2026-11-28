@@ -212,9 +212,7 @@ async function getCategoryPages(state) {
     }
 }
 
-async function openRandomPage(event, state) {
-    event.preventDefault();
-
+async function openRandomPage(state) {
     try {
         const pages = await getCategoryPages(state);
         const selectedPage = pages[Math.floor(Math.random() * pages.length)];
@@ -229,9 +227,20 @@ async function openRandomPage(event, state) {
 }
 
 randomLinesButton.addEventListener("click", event => {
-    openRandomPage(event, linePagesState);
+    event.preventDefault();
+    openRandomPage(linePagesState);
 });
 
 randomStationsButton.addEventListener("click", event => {
-    openRandomPage(event, stationPagesState);
+    event.preventDefault();
+    openRandomPage(stationPagesState);
 });
+
+const urlParams = new URLSearchParams(window.location.search);
+const randomType = urlParams.get("type");
+
+if (randomType === "line") {
+    openRandomPage(linePagesState);
+} else if (randomType === "station") {
+    openRandomPage(stationPagesState);
+}
