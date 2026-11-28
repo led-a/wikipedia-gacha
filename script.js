@@ -67,7 +67,7 @@ async function loadAllPages() {
             return cached.pages;
         }
     } catch (error) {}
-    const results = await Promise.allSettled(CATEGORY_NAMES.map(category => fetchCategoryPages(category)));
+    const results = await Promise.allSettled(categoryNames.map(category => fetchCategoryPages(category)));
     const pageMap = new Map();
     for (const result of results) {
         if (result.status !== "fulfilled") continue;
