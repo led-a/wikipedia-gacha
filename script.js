@@ -22,7 +22,6 @@ const CATEGORY_NAMES = [
 ];
 
 const randomButton = document.getElementById("randomButton");
-const randomResult = document.getElementById("randomResult");
 
 let articlePages;
 let previousPageId = null;
