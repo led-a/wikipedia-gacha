@@ -21,7 +21,7 @@ const CATEGORY_NAMES = [
     "九州地方の鉄道路線"
 ];
 
-const randomButton = document.getElementById("randomButton");
+const randomLinesButton = document.getElementById("randomLinesButton");
 
 let articlePages;
 let previousPageId = null;
@@ -89,10 +89,10 @@ async function loadAllPages() {
     return [...pageMap.values()];
 }
 
-randomButton.addEventListener("click", async (event) => {
+randomLinesButton.addEventListener("click", async (event) => {
     event.preventDefault();
 
-    randomButton.style.pointerEvents = "none";
+    randomLinesButton.style.pointerEvents = "none";
 
     try {
         if (articlePages === undefined) {
@@ -122,6 +122,6 @@ randomButton.addEventListener("click", async (event) => {
         console.error(error);
         alert(`エラーが発生しました。\n${error.message}`);
     } finally {
-        randomButton.style.pointerEvents = "";
+        randomLinesButton.style.pointerEvents = "";
     }
 });
