@@ -3,7 +3,7 @@ const lineCacheKey = "wikipediaGachaLines";
 const stationCacheKey = "wikipediaGachaStations";
 const cacheDuration = 24 * 60 * 60 * 1000;
 
-const lineCategoryNames = [
+let lineCategoryNames = [
     "関東地方の鉄道路線 (廃止)",
     "九州地方の鉄道路線 (廃止)",
     "近畿地方の鉄道路線 (廃止)",
@@ -36,7 +36,7 @@ const prefectureNames = [
     "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
 ];
 
-const stationCategoryNames = prefectureNames.flatMap(prefecture => [
+let stationCategoryNames = prefectureNames.flatMap(prefecture => [
     `${prefecture}の鉄道駅`,
     `${prefecture}の廃駅`
 ]);
