@@ -90,8 +90,10 @@ async function loadAllPages() {
     return [...pageMap.values()];
 }
 
-randomButton.addEventListener("click", async () => {
-    randomButton.disabled = true;
+randomButton.addEventListener("click", async (event) => {
+    event.preventDefault();
+
+    randomButton.style.pointerEvents = "none";
 
     try {
         if (articlePages === undefined) {
@@ -99,7 +101,7 @@ randomButton.addEventListener("click", async () => {
         }
 
         if (articlePages.length === 0) {
-            return;
+            throw new Error("記事が見つかりませんでした。");
         }
 
         const candidates = articlePages.length > 1
@@ -112,13 +114,15 @@ randomButton.addEventListener("click", async () => {
 
         previousPageId = selectedPage.pageid;
 
-        randomResult.href = `https://ja.wikipedia.org/wiki/${encodeURIComponent(
-            selectedPage.title.replace(/ /g, "_")
-        )}`;
+        window.location.href =
+            `https://ja.wikipedia.org/wiki/${encodeURIComponent(
+                selectedPage.title.replace(/ /g, "_")
+            )}`;
 
-        randomResult.textContent = selectedPage.title;
-        randomResult.hidden = false;
+    } catch (error) {
+        console.error(error);
+        alert(`エラーが発生しました。\n${error.message}`);
     } finally {
-        randomButton.disabled = false;
+        randomButton.style.pointerEvents = "";
     }
 });
