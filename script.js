@@ -28,9 +28,6 @@ let categoryNames = [
 const randomLinesButton = document.getElementById("randomLinesButton");
 const randomStationsButton = document.getElementById("randomStationsButton");
 
-let articlePages;
-let previousPageId = null;
-
 async function fetchCategoryPages(category) {
     const members = [];
     let continuation = {};
