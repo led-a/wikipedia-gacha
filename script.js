@@ -1,10 +1,32 @@
 const APIEndPoint = "https://ja.wikipedia.org/w/api.php";
 let articlePages;
 let articlePagesPromise;
-const cacheKey = "wikipediaGachaArticles";
+const lineCacheKey = "wikipediaGachaArticles";
+const stationCacheKey = "wikipediaGachaStations";
 const cacheDuration = 24 * 60 * 60 * 1000;
 
-let categoryNames = [
+let lineCategoryNames = [
+    "関東地方の鉄道路線 (廃止)",
+    "九州地方の鉄道路線 (廃止)",
+    "近畿地方の鉄道路線 (廃止)",
+    "四国地方の鉄道路線 (廃止)",
+    "中国地方の鉄道路線 (廃止)",
+    "中部地方の鉄道路線 (廃止)",
+    "東北地方の鉄道路線 (廃止)",
+    "北海道の鉄道路線 (廃止)",
+    "日本統治時代の南樺太の鉄道路線",
+    "日本の未成線",
+    "東北地方の鉄道路線",
+    "北海道の鉄道路線",
+    "関東地方の鉄道路線",
+    "中部地方の鉄道路線",
+    "近畿地方の鉄道路線",
+    "中国地方の鉄道路線",
+    "四国地方の鉄道路線",
+    "九州地方の鉄道路線"
+];
+
+let stationCategoryNames = [
     "関東地方の鉄道路線 (廃止)",
     "九州地方の鉄道路線 (廃止)",
     "近畿地方の鉄道路線 (廃止)",
@@ -62,12 +84,12 @@ async function fetchCategoryPages(category) {
 
 async function loadAllPages() {
     try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        const cached = JSON.parse(localStorage.getItem(lineCacheKey));
         if (cached && Date.now() - cached.timestamp < cacheDuration && Array.isArray(cached.pages)) {
             return cached.pages;
         }
     } catch (error) {}
-    const results = await Promise.allSettled(categoryNames.map(category => fetchCategoryPages(category)));
+    const results = await Promise.allSettled(lineCategoryNames.map(category => fetchCategoryPages(category)));
     const pageMap = new Map();
     for (const result of results) {
         if (result.status !== "fulfilled") continue;
@@ -80,7 +102,7 @@ async function loadAllPages() {
     const pages = [...pageMap.values()];
     if (pages.length > 0) {
         try {
-            localStorage.setItem(cacheKey, JSON.stringify({
+            localStorage.setItem(lineCacheKey, JSON.stringify({
                 timestamp: Date.now(),
                 pages
             }));
