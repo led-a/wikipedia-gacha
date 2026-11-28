@@ -30,7 +30,6 @@ let previousPageId = null;
 async function fetchCategoryPages(category) {
     const members = [];
     let continuation = {};
-
     do {
         const params = new URLSearchParams({
             action: "query",
@@ -43,37 +42,28 @@ async function fetchCategoryPages(category) {
             formatversion: "2",
             origin: "*"
         });
-
         for (const [key, value] of Object.entries(continuation)) {
             params.set(key, value);
         }
-
         const response = await fetch(`${APIEndPoint}?${params}`);
-
         if (!response.ok) {
             throw new Error("Wikipedia API request failed");
         }
-
         const data = await response.json();
-
         if (data.error) {
             throw new Error(data.error.info);
         }
-
         members.push(...(data.query?.categorymembers ?? []));
         continuation = data.continue ?? {};
     } while (Object.keys(continuation).length > 0);
-
     return members;
 }
 
 async function loadAllPages() {
     const pageMap = new Map();
-
     for (const category of categoryNames) {
         try {
             const members = await fetchCategoryPages(category);
-
             for (const page of members) {
                 if (page.ns === 0 && !pageMap.has(page.pageid)) {
                     pageMap.set(page.pageid, {
@@ -86,7 +76,6 @@ async function loadAllPages() {
             continue;
         }
     }
-
     return [...pageMap.values()];
 }
 
@@ -103,64 +92,25 @@ randomLinesButton.addEventListener("click", async (event) => {
     } catch (error) {
         console.error(error);
         alert(`エラー: ${error.message}`);
-        randomLinesButton.textContent = "ランダム表示";
+        randomLinesButton.textContent = "ランダム表示（路線）";
         randomLinesButton.dataset.loading = "false";
     }
 });
 
 randomStationsButton.addEventListener("click", async (event) => {
     event.preventDefault();
-
-    randomStationsButton.style.pointerEvents = "none";
-
+    if (randomLinesButton.dataset.loading === "true") return;
+    randomStationsButton.dataset.loading = "true";
+    randomStationsButton.textContent = "記事を抽選中...";
     try {
-        categoryNames = [
-            "関東地方の鉄道路線 (廃止)",
-            "九州地方の鉄道路線 (廃止)",
-            "近畿地方の鉄道路線 (廃止)",
-            "四国地方の鉄道路線 (廃止)",
-            "中国地方の鉄道路線 (廃止)",
-            "中部地方の鉄道路線 (廃止)",
-            "東北地方の鉄道路線 (廃止)",
-            "北海道の鉄道路線 (廃止)",
-            "日本統治時代の南樺太の鉄道路線",
-            "日本の未成線",
-            "東北地方の鉄道路線",
-            "北海道の鉄道路線",
-            "関東地方の鉄道路線",
-            "中部地方の鉄道路線",
-            "近畿地方の鉄道路線",
-            "中国地方の鉄道路線",
-            "四国地方の鉄道路線",
-            "九州地方の鉄道路線"
-        ];
-        if (articlePages === undefined) {
-            articlePages = await loadAllPages();
-        }
-
-        if (articlePages.length === 0) {
-            throw new Error("記事が見つかりませんでした。");
-        }
-
-        const candidates = articlePages.length > 1
-            ? articlePages.filter(page => page.pageid !== previousPageId)
-            : articlePages;
-
-        const selectedPage = candidates[
-            Math.floor(Math.random() * candidates.length)
-        ];
-
-        previousPageId = selectedPage.pageid;
-
-        window.location.href =
-            `https://ja.wikipedia.org/wiki/${encodeURIComponent(
-                selectedPage.title.replace(/ /g, "_")
-            )}`;
-
+        if (articlePages === undefined) articlePages = await loadAllPages();
+        if (articlePages.length === 0) throw new Error("記事が見つかりませんでした。");
+        const selectedPage = articlePages[Math.floor(Math.random() * articlePages.length)];
+        window.location.assign(`https://ja.wikipedia.org/wiki/${encodeURIComponent(selectedPage.title.replace(/ /g, "_"))}`);
     } catch (error) {
         console.error(error);
-        alert(`エラーが発生しました。\n${error.message}`);
-    } finally {
-        randomStationsButton.style.pointerEvents = "";
+        alert(`エラー: ${error.message}`);
+        randomStationsButton.textContent = "ランダム表示（駅）";
+        randomStationsButton.dataset.loading = "false";
     }
 });
