@@ -98,9 +98,7 @@ randomLinesButton.addEventListener("click", async (event) => {
     try {
         if (articlePages === undefined) articlePages = await loadAllPages();
         if (articlePages.length === 0) throw new Error("記事が見つかりませんでした。");
-        const candidates = articlePages.filter(page => page.pageid !== previousPageId);
-        const selectedPage = candidates[Math.floor(Math.random() * candidates.length)] || articlePages[0];
-        previousPageId = selectedPage.pageid;
+        const selectedPage = articlePages[Math.floor(Math.random() * articlePages.length)];
         window.location.assign(`https://ja.wikipedia.org/wiki/${encodeURIComponent(selectedPage.title.replace(/ /g, "_"))}`);
     } catch (error) {
         console.error(error);
