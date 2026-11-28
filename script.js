@@ -1,6 +1,6 @@
 const APIEndPoint = "https://ja.wikipedia.org/w/api.php";
 const lineCacheKey = "wikipediaGachaLines";
-const stationCacheKey = "wikipediaGachaStations";
+const stationCacheKey = "wikipediaGachaStations_v2";
 const cacheDuration = 24 * 60 * 60 * 1000;
 
 let lineCategoryNames = [
@@ -21,7 +21,14 @@ let lineCategoryNames = [
     "近畿地方の鉄道路線",
     "中国地方の鉄道路線",
     "四国地方の鉄道路線",
-    "九州地方の鉄道路線"
+    "九州地方の鉄道路線",
+    "かつて存在した日本の路面電車路線",
+    "大阪市電の路線",
+    "京都市電の路線",
+    "神戸市電の路線",
+    "仙台市電",
+    "名古屋市電の路線",
+    "東京都電の路線 (廃止)"
 ];
 
 const prefectureNames = [
@@ -36,10 +43,7 @@ const prefectureNames = [
     "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
 ];
 
-let stationCategoryNames = prefectureNames.flatMap(prefecture => [
-    `${prefecture}の鉄道駅`,
-    `${prefecture}の廃駅`
-]);
+let stationCategoryNames = prefectureNames.map(prefecture => `${prefecture}の鉄道駅`);
 
 const randomLinesButton = document.getElementById("randomLinesButton");
 const randomStationsButton = document.getElementById("randomStationsButton");
@@ -55,8 +59,58 @@ const stationPagesState = {
     pages: null,
     promise: null,
     categories: stationCategoryNames,
-    cacheKey: stationCacheKey
+    cacheKey: stationCacheKey,
+    includeSubcategories: true
 };
+
+async function fetchCategoryTreePages(categories) {
+    const pageMap = new Map();
+    const visitedCategories = new Set(categories.map(category => `Category:${category}`));
+    const queue = [...visitedCategories];
+    let nextIndex = 0;
+    const workers = Array.from({ length: 5 }, async () => {
+        while (nextIndex < queue.length) {
+            const category = queue[nextIndex++];
+            try {
+                const members = [];
+                let continuation = {};
+                do {
+                    const params = new URLSearchParams({
+                        action: "query",
+                        list: "categorymembers",
+                        cmtitle: category,
+                        cmtype: "page|subcat",
+                        cmlimit: "max",
+                        format: "json",
+                        formatversion: "2",
+                        origin: "*"
+                    });
+                    for (const [key, value] of Object.entries(continuation)) {
+                        params.set(key, value);
+                    }
+                    const response = await fetch(`${APIEndPoint}?${params}`);
+                    if (!response.ok) throw new Error("Wikipedia API request failed");
+                    const data = await response.json();
+                    if (data.error) throw new Error(data.error.info);
+                    members.push(...(data.query?.categorymembers ?? []));
+                    continuation = data.continue ?? {};
+                } while (Object.keys(continuation).length > 0);
+                for (const member of members) {
+                    if (member.ns === 0 && !pageMap.has(member.pageid)) {
+                        pageMap.set(member.pageid, { pageid: member.pageid, title: member.title });
+                    } else if (member.ns === 14 && !visitedCategories.has(member.title)) {
+                        visitedCategories.add(member.title);
+                        queue.push(member.title);
+                    }
+                }
+            } catch (error) {
+                console.error(`カテゴリ取得失敗: ${category}`, error);
+            }
+        }
+    });
+    await Promise.all(workers);
+    return [...pageMap.values()];
+}
 
 async function fetchCategoryPages(category) {
     const members = [];
@@ -98,52 +152,36 @@ async function fetchCategoryPages(category) {
     return members;
 }
 
-async function loadCategoryPages(categories, cacheKey) {
+async function loadCategoryPages(categories, cacheKey, includeSubcategories = false) {
     try {
         const cached = JSON.parse(localStorage.getItem(cacheKey));
         const cacheAge = cached ? Date.now() - cached.timestamp : Infinity;
-
         if (cached && cacheAge >= 0 && cacheAge < cacheDuration && Array.isArray(cached.pages)) {
             return cached.pages;
         }
     } catch (error) {}
 
-    const pageMap = new Map();
-    let nextCategoryIndex = 0;
+    let pages;
 
-    const workerCount = Math.min(8, categories.length);
-
-    const workers = Array.from({ length: workerCount }, async () => {
-        while (nextCategoryIndex < categories.length) {
-            const category = categories[nextCategoryIndex++];
-
-            try {
-                const members = await fetchCategoryPages(category);
-
-                for (const page of members) {
-                    if (page.ns === 0 && !pageMap.has(page.pageid)) {
-                        pageMap.set(page.pageid, {
-                            pageid: page.pageid,
-                            title: page.title
-                        });
-                    }
+    if (includeSubcategories) {
+        pages = await fetchCategoryTreePages(categories);
+    } else {
+        const results = await Promise.allSettled(categories.map(category => fetchCategoryPages(category)));
+        const pageMap = new Map();
+        for (const result of results) {
+            if (result.status !== "fulfilled") continue;
+            for (const page of result.value) {
+                if (page.ns === 0 && !pageMap.has(page.pageid)) {
+                    pageMap.set(page.pageid, { pageid: page.pageid, title: page.title });
                 }
-            } catch (error) {
-                console.error(`カテゴリ取得失敗: ${category}`, error);
             }
         }
-    });
-
-    await Promise.all(workers);
-
-    const pages = [...pageMap.values()];
+        pages = [...pageMap.values()];
+    }
 
     if (pages.length > 0) {
         try {
-            localStorage.setItem(cacheKey, JSON.stringify({
-                timestamp: Date.now(),
-                pages
-            }));
+            localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), pages }));
         } catch (error) {}
     }
 
@@ -156,7 +194,7 @@ async function getCategoryPages(state) {
     }
 
     if (!state.promise) {
-        state.promise = loadCategoryPages(state.categories, state.cacheKey);
+        state.promise = loadCategoryPages(state.categories, state.cacheKey, state.includeSubcategories);
     }
 
     try {
