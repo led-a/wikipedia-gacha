@@ -92,58 +92,21 @@ async function loadAllPages() {
 
 randomLinesButton.addEventListener("click", async (event) => {
     event.preventDefault();
-
-    randomLinesButton.style.pointerEvents = "none";
-
+    if (randomLinesButton.dataset.loading === "true") return;
+    randomLinesButton.dataset.loading = "true";
+    randomLinesButton.textContent = "記事を抽選中...";
     try {
-        categoryNames = [
-            "関東地方の鉄道路線 (廃止)",
-            "九州地方の鉄道路線 (廃止)",
-            "近畿地方の鉄道路線 (廃止)",
-            "四国地方の鉄道路線 (廃止)",
-            "中国地方の鉄道路線 (廃止)",
-            "中部地方の鉄道路線 (廃止)",
-            "東北地方の鉄道路線 (廃止)",
-            "北海道の鉄道路線 (廃止)",
-            "日本統治時代の南樺太の鉄道路線",
-            "日本の未成線",
-            "東北地方の鉄道路線",
-            "北海道の鉄道路線",
-            "関東地方の鉄道路線",
-            "中部地方の鉄道路線",
-            "近畿地方の鉄道路線",
-            "中国地方の鉄道路線",
-            "四国地方の鉄道路線",
-            "九州地方の鉄道路線"
-        ];
-        if (articlePages === undefined) {
-            articlePages = await loadAllPages();
-        }
-
-        if (articlePages.length === 0) {
-            throw new Error("記事が見つかりませんでした。");
-        }
-
-        const candidates = articlePages.length > 1
-            ? articlePages.filter(page => page.pageid !== previousPageId)
-            : articlePages;
-
-        const selectedPage = candidates[
-            Math.floor(Math.random() * candidates.length)
-        ];
-
+        if (articlePages === undefined) articlePages = await loadAllPages();
+        if (articlePages.length === 0) throw new Error("記事が見つかりませんでした。");
+        const candidates = articlePages.filter(page => page.pageid !== previousPageId);
+        const selectedPage = candidates[Math.floor(Math.random() * candidates.length)] || articlePages[0];
         previousPageId = selectedPage.pageid;
-
-        window.location.href =
-            `https://ja.wikipedia.org/wiki/${encodeURIComponent(
-                selectedPage.title.replace(/ /g, "_")
-            )}`;
-
+        window.location.assign(`https://ja.wikipedia.org/wiki/${encodeURIComponent(selectedPage.title.replace(/ /g, "_"))}`);
     } catch (error) {
         console.error(error);
-        alert(`エラーが発生しました。\n${error.message}`);
-    } finally {
-        randomLinesButton.style.pointerEvents = "";
+        alert(`エラー: ${error.message}`);
+        randomLinesButton.textContent = "ランダム表示";
+        randomLinesButton.dataset.loading = "false";
     }
 });
 
