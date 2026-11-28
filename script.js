@@ -1,4 +1,8 @@
 const APIEndPoint = "https://ja.wikipedia.org/w/api.php";
+let articlePages;
+let articlePagesPromise;
+const cacheKey = "wikipediaGachaArticles";
+const cacheDuration = 24 * 60 * 60 * 1000;
 
 let categoryNames = [
     "関東地方の鉄道路線 (廃止)",
@@ -60,57 +64,66 @@ async function fetchCategoryPages(category) {
 }
 
 async function loadAllPages() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        if (cached && Date.now() - cached.timestamp < cacheDuration && Array.isArray(cached.pages)) {
+            return cached.pages;
+        }
+    } catch (error) {}
+    const results = await Promise.allSettled(CATEGORY_NAMES.map(category => fetchCategoryPages(category)));
     const pageMap = new Map();
-    for (const category of categoryNames) {
-        try {
-            const members = await fetchCategoryPages(category);
-            for (const page of members) {
-                if (page.ns === 0 && !pageMap.has(page.pageid)) {
-                    pageMap.set(page.pageid, {
-                        pageid: page.pageid,
-                        title: page.title
-                    });
-                }
+    for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        for (const page of result.value) {
+            if (page.ns === 0 && !pageMap.has(page.pageid)) {
+                pageMap.set(page.pageid, { pageid: page.pageid, title: page.title });
             }
-        } catch (error) {
-            continue;
         }
     }
-    return [...pageMap.values()];
+    const pages = [...pageMap.values()];
+    if (pages.length > 0) {
+        try {
+            localStorage.setItem(cacheKey, JSON.stringify({
+                timestamp: Date.now(),
+                pages
+            }));
+        } catch (error) {}
+    }
+    return pages;
 }
 
 randomLinesButton.addEventListener("click", async (event) => {
     event.preventDefault();
-    if (randomLinesButton.dataset.loading === "true") return;
-    randomLinesButton.dataset.loading = "true";
-    randomLinesButton.textContent = "記事を抽選中...";
     try {
-        if (articlePages === undefined) articlePages = await loadAllPages();
+        if (!articlePages) {
+            if (!articlePagesPromise) {
+                articlePagesPromise = loadAllPages();
+            }
+            articlePages = await articlePagesPromise;
+        }
         if (articlePages.length === 0) throw new Error("記事が見つかりませんでした。");
         const selectedPage = articlePages[Math.floor(Math.random() * articlePages.length)];
         window.location.assign(`https://ja.wikipedia.org/wiki/${encodeURIComponent(selectedPage.title.replace(/ /g, "_"))}`);
     } catch (error) {
         console.error(error);
         alert(`エラー: ${error.message}`);
-        randomLinesButton.textContent = "ランダム表示（路線）";
-        randomLinesButton.dataset.loading = "false";
     }
 });
 
 randomStationsButton.addEventListener("click", async (event) => {
     event.preventDefault();
-    if (randomLinesButton.dataset.loading === "true") return;
-    randomStationsButton.dataset.loading = "true";
-    randomStationsButton.textContent = "記事を抽選中...";
     try {
-        if (articlePages === undefined) articlePages = await loadAllPages();
+        if (!articlePages) {
+            if (!articlePagesPromise) {
+                articlePagesPromise = loadAllPages();
+            }
+            articlePages = await articlePagesPromise;
+        }
         if (articlePages.length === 0) throw new Error("記事が見つかりませんでした。");
         const selectedPage = articlePages[Math.floor(Math.random() * articlePages.length)];
         window.location.assign(`https://ja.wikipedia.org/wiki/${encodeURIComponent(selectedPage.title.replace(/ /g, "_"))}`);
     } catch (error) {
         console.error(error);
         alert(`エラー: ${error.message}`);
-        randomStationsButton.textContent = "ランダム表示（駅）";
-        randomStationsButton.dataset.loading = "false";
     }
 });
